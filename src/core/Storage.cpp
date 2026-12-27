@@ -167,7 +167,11 @@ std::string Storage::DefaultPath()
         base = std::string(home != NULL ? home : ".") + "/.local/share";
     }
     base += "/powermesh";  // not "meshy": that folder is upstream Meshy's
-    mkdir(base.c_str(), 0755);
+    // A fresh account may have no ~/.local/share yet: create every level.
+    for (size_t i = 1; i <= base.size(); i++) {
+        if (i == base.size() || base[i] == '/')
+            mkdir(base.substr(0, i).c_str(), 0755);
+    }
     return base + "/meshy.db";
 #endif
 }

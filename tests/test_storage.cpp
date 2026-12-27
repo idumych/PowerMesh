@@ -46,6 +46,21 @@ int main(int argc, char** argv)
     std::string path = argc > 1 ? argv[1] : "/tmp/meshy_test.db";
     remove(path.c_str());
 
+#ifndef __HAIKU__
+    // A fresh account has no ~/.local/share: the default path must still open.
+    {
+        char tmpl[] = "/tmp/powermesh_xdg_XXXXXX";
+        std::string root = mkdtemp(tmpl);
+        setenv("XDG_DATA_HOME", (root + "/a/b").c_str(), 1);
+        Storage fresh;
+        CheckTrue("open default path in a missing folder", fresh.Open(std::string()));
+        fresh.Close();
+        unsetenv("XDG_DATA_HOME");
+        std::string cmd = "rm -rf " + root;
+        CheckTrue("clean up", system(cmd.c_str()) == 0);
+    }
+#endif
+
     Storage db;
     CheckTrue("open", db.Open(path));
 

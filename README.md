@@ -73,7 +73,7 @@ test radio.
 
 | Part | State |
 |---|---|
-| Portable core (`src/core/`) | 153 unit tests pass on the host (`make test`); 1,407 protocol cases identical to Meshy |
+| Portable core (`src/core/`) | 155 unit tests pass on the host (`make test`); 1,407 protocol cases identical to Meshy |
 | Connecting over TCP, contact sync, sending a message | Tested on every platform against a fake radio (`tests/fixture.cpp`) |
 | Connecting over USB serial | Not tested with a real radio in this release |
 | `.hpkg` for Renku OS x86_64 and arm64 | Installed and tested on Renku OS x86_64 and on Renku arm64 (emulated) |
