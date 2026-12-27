@@ -13,6 +13,8 @@ powermesh (0.2.0-1) unstable; urgency=medium
   * Fix: a frame that arrived together with a hang-up was dropped.
   * Fix: on a fresh VitruvianOS or Linux account (no ~/.local/share yet)
     the database could not be opened.
+  * Fix: the main window was taller than a 1280x800 screen, hiding the
+    chat's message field and Send button; long pages scroll instead.
 
  -- idumych <19998719+idumych@users.noreply.github.com>  Sun, 27 Dec 2026 13:59:27 -0800
 

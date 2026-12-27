@@ -48,7 +48,7 @@ ConnectionView::ConnectionView(Engine* engine)
     fDisconnectButton = new BButton("disconnect", "Disconnect", new BMessage(kMsgDisconnect));
 
     fHintView = new BStringView("hint",
-        "Bluetooth LE is not available on Haiku; use a USB cable or a Wi-Fi bridge.");
+        "Bluetooth LE is not supported; use a USB cable or a Wi-Fi bridge.");
     fHintView->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DARKEN_2_TINT);
 
     BStringView* title = new BStringView("title", "Connect to a MeshCore radio");

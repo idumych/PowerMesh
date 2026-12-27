@@ -92,6 +92,8 @@ DeviceView::DeviceView(Engine* engine) : BView("device", B_WILL_DRAW), fEngine(e
     .End();
 
     BScrollView* scroll = new BScrollView("devScroll", content, 0, false, true, B_NO_BORDER);
+    // Scroll rather than make the window taller than a 1280x800 screen.
+    scroll->SetExplicitMinSize(BSize(B_SIZE_UNSET, 160));
     BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(scroll).End();
 }
 
