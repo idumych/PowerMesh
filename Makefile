@@ -143,6 +143,9 @@ hpkg:
 
 # Host-side tests: only portable code, no Haiku headers.
 TEST_LIBS := -lsqlite3 -lcrypto -lpthread
+ifeq ($(UNAME),Haiku)
+  TEST_LIBS += -lbe -lnetwork   # BPath in Storage, sockets in libnetwork
+endif
 test:
 	@mkdir -p build
 	@for t in crypto storage transport engine; do \
