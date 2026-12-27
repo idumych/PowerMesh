@@ -15,6 +15,7 @@ powermesh (0.2.0-1) unstable; urgency=medium
     the database could not be opened.
   * Fix: the main window was taller than a 1280x800 screen, hiding the
     chat's message field and Send button; long pages scroll instead.
+  * The page list keeps its own width instead of taking half the window.
 
  -- idumych <19998719+idumych@users.noreply.github.com>  Sun, 27 Dec 2026 13:59:27 -0800
 

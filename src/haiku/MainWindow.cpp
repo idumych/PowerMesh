@@ -3,6 +3,8 @@
 
 #include "MainWindow.h"
 
+#include <algorithm>
+
 #include <Alert.h>
 #include <Application.h>
 #include <CardLayout.h>
@@ -88,7 +90,17 @@ void MainWindow::_BuildLayout()
     for (int i = 0; i < kPageCount; i++)
         fNavList->AddItem(new BStringItem(kNavLabels[i]));
     fNavList->SetSelectionMessage(new BMessage(kNavSelected));
-    fNavList->SetExplicitMinSize(BSize(be_control_look->DefaultItemSpacing() * 9, B_SIZE_UNSET));
+    // As wide as the longest label with an unread count, and no wider: the
+    // pages get the rest of the window.
+    float navWidth = 0;
+    for (int i = 0; i < kPageCount; i++) {
+        BString label(kNavLabels[i]);
+        label << " (999)";
+        navWidth = std::max(navWidth, fNavList->StringWidth(label.String()));
+    }
+    navWidth += be_control_look->DefaultItemSpacing() * 2;
+    fNavList->SetExplicitMinSize(BSize(navWidth, B_SIZE_UNSET));
+    fNavList->SetExplicitMaxSize(BSize(navWidth, B_SIZE_UNLIMITED));
 
     BScrollView* navScroll = new BScrollView("navScroll", fNavList, 0, false, true,
         B_FANCY_BORDER);
@@ -108,6 +120,8 @@ void MainWindow::_BuildLayout()
     BView* cards = new BView("cards", 0);
     fCardLayout = new BCardLayout();
     cards->SetLayout(fCardLayout);
+    // Some pages have a narrow maximum; the window must still be resizable.
+    cards->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
     // Order must match the NavPage enum.
     fCardLayout->AddView(fConnectionView);
     fCardLayout->AddView(fContactsView);
