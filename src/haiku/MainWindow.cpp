@@ -16,6 +16,7 @@
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <Screen.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <StringView.h>
@@ -55,6 +56,12 @@ MainWindow::MainWindow(Engine* engine)
     _BuildLayout();
     _UpdateStatus();
     ShowPage(kPageConnection);
+
+    // Fit small screens (Renku's 1024x768, 800x600 VMs): room for the tab and borders
+    BRect screen = BScreen(this).Frame();
+    ResizeTo(std::min(Frame().Width(), screen.Width() - 20),
+        std::min(Frame().Height(), screen.Height() - 40));
+    CenterOnScreen();
 }
 
 MainWindow::~MainWindow() {}
