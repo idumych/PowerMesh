@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "MainWindow.h"
@@ -38,7 +38,7 @@ static const char* kNavLabels[kPageCount] = {
 };
 
 MainWindow::MainWindow(Engine* engine)
-    : BWindow(BRect(100, 100, 1060, 740), "Meshy", B_TITLED_WINDOW,
+    : BWindow(BRect(100, 100, 1060, 740), "PowerMesh", B_TITLED_WINDOW,
         B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
       fEngine(engine),
       fMenuBar(NULL),
@@ -62,7 +62,7 @@ void MainWindow::_BuildMenu()
     fMenuBar = new BMenuBar("menubar");
 
     BMenu* appMenu = new BMenu("App");
-    appMenu->AddItem(new BMenuItem("About Meshy…", new BMessage(B_ABOUT_REQUESTED)));
+    appMenu->AddItem(new BMenuItem("About PowerMesh…", new BMessage(B_ABOUT_REQUESTED)));
     appMenu->AddSeparatorItem();
     appMenu->AddItem(new BMenuItem("Quit", new BMessage(B_QUIT_REQUESTED), 'Q'));
     fMenuBar->AddItem(appMenu);
@@ -454,7 +454,7 @@ void MainWindow::MessageReceived(BMessage* message)
             break;
 
         case kMsgDeviceReboot: {
-            BAlert* alert = new BAlert("Meshy", "Reboot the connected radio?", "Cancel", "Reboot",
+            BAlert* alert = new BAlert("PowerMesh", "Reboot the connected radio?", "Cancel", "Reboot",
                 NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
             alert->SetShortcut(0, B_ESCAPE);
             if (alert->Go() == 1)

@@ -1,0 +1,8 @@
+PowerMesh is a native client for MeshCore mesh radios, written in C++
+against the BeAPI. It talks to a companion radio over USB serial or TCP
+(a Wi-Fi bridge) and shows contacts, direct chats, channels, a map of nodes,
+device and repeater settings, sensor telemetry and a live packet log.
+
+It is a port of Meshy by Jiří Eischmann and contributors, with the MeshCore
+protocol, crypto and storage reimplemented in C++ and checked against
+Meshy's own implementation.

@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Adapts the engine's listener interface to Haiku's message passing.  Every

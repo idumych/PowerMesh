@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Raw MeshCore packet decoding and channel crypto — the subset Meshy needs:

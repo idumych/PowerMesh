@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ChannelsView.h"
@@ -332,7 +332,7 @@ void ChannelsView::MessageReceived(BMessage* message)
         case kMsgChannelRemove: {
             if (fSelected < 0)
                 break;
-            BAlert* alert = new BAlert("Meshy", "Remove this channel and its messages?", "Cancel",
+            BAlert* alert = new BAlert("PowerMesh", "Remove this channel and its messages?", "Cancel",
                 "Remove", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
             alert->SetShortcut(0, B_ESCAPE);
             if (alert->Go() == 1) {

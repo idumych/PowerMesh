@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ContactsView.h"
@@ -16,6 +16,7 @@
 #include <StringView.h>
 #include <Window.h>
 
+#include <algorithm>
 #include <map>
 
 #include "UiMessages.h"
@@ -368,7 +369,7 @@ void ContactsView::MessageReceived(BMessage* message)
                 break;
             BString text("Remove \"");
             text << c->DisplayName().c_str() << "\" and its messages?";
-            BAlert* alert = new BAlert("Meshy", text.String(), "Cancel", "Remove", NULL,
+            BAlert* alert = new BAlert("PowerMesh", text.String(), "Cancel", "Remove", NULL,
                 B_WIDTH_AS_USUAL, B_WARNING_ALERT);
             alert->SetShortcut(0, B_ESCAPE);
             if (alert->Go() == 1) {

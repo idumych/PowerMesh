@@ -1,205 +1,168 @@
-# Copyright 2026, the Meshy for Haiku contributors
-# SPDX-License-Identifier: GPL-3.0-or-later
+# PowerMesh — builds on Haiku, VitruvianOS (V\OS, a BeOS-like OS based on Linux) and Linux
+# with Cosmoe
+# from the same sources. Generic beos-app-platforms template: fill in SRCS, the extra
+# LIBS, and the test target; keep the platform branches as they are.
 #
-# Builds on Haiku/Renku, VitruvianOS (V\OS), and Linux with Cosmoe.
+#   make          -> ./PowerMesh
+#   make test     -> host-side unit tests (any OS, no BeAPI needed)
+#   make install  -> copies the app to your apps folder
 #
-#   make           build the application
-#   make clean     remove build products
-#   make tests     build and run the host-side core tests (any OS)
-#   make install   copy the binary to your apps folder
-#   make hpkg      build a Haiku .hpkg (on Haiku/Renku)
-#   make deb       build a V\OS .deb (on V\OS or with VOS headers)
+# Contract the packaging scripts rely on:
+#   - `make` leaves the binary at ./$(NAME) and the compiled resources at
+#     obj/$(NAME).rsrc (V\OS, Haiku) or obj/$(NAME).rsrc.o (Cosmoe);
+#   - CXXFLAGS/LDFLAGS from the command line ADD to ours (override +=);
+#   - COSMOE_ROOT selects the Cosmoe install;
+#   - HAIKU_CROSS=1 (with tools/haiku-arm64's env.sh sourced) cross-compiles for
+#     Haiku arm64.
 
-NAME := Meshy
+NAME     := PowerMesh
+RDEF     := data/PowerMesh.rdef
 CXX      ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2
+CXXFLAGS ?= -O2 -g
+override CXXFLAGS += -std=c++17 -Wall -Wno-multichar
 UNAME    := $(shell uname -s)
-VOS_HEADERS ?= /system/develop/headers
 COSMOE_ROOT ?= /usr
 
-SRC_DIR := src
-CORE_DIR := $(SRC_DIR)/core
-UI_DIR   := $(SRC_DIR)/haiku
+# All .cpp files, with their directories. Header dirs go in INCLUDES.
+CORE_SRCS := $(addprefix src/core/,Bytes.cpp Crypto.cpp Smaz.cpp Protocol.cpp \
+	MeshPacket.cpp Models.cpp Storage.cpp Transport.cpp Engine.cpp)
+SRCS     := $(CORE_SRCS) $(addprefix src/haiku/,MeshyApp.cpp MainWindow.cpp \
+	EngineBridge.cpp UiUtils.cpp ConnectionView.cpp ContactsView.cpp ChatView.cpp \
+	ChannelsView.cpp ChannelEditWindow.cpp MapView.cpp DeviceView.cpp RepeaterView.cpp \
+	SensorView.cpp PacketLogView.cpp SettingsView.cpp)
+INCLUDES := src/core src/haiku
+# Libraries beyond the BeAPI (same on every platform), e.g. -lsqlite3 -lcrypto.
+# An app that uses B_TRANSLATE needs -llocalestub (Haiku and Hokku both ship it).
+APP_LIBS := -lsqlite3 -lcrypto -lpthread
+# Files the .rdef imports (icons, PNG resources), so changing one rebuilds
+RSRC_DEPS :=
 
-CORE_SRCS := \
-	Bytes.cpp Crypto.cpp Smaz.cpp Protocol.cpp MeshPacket.cpp \
-	Models.cpp Storage.cpp Transport.cpp Engine.cpp
+# Header dirs for V\OS builds only, e.g. src/vos with a copy of V\OS's private
+# AboutWindow.h (references/vitruvianos.md § About window). V\OS builds define APP_VOS.
+VOS_INCLUDES :=
 
-UI_SRCS := \
-	MeshyApp.cpp MainWindow.cpp EngineBridge.cpp UiUtils.cpp \
-	ConnectionView.cpp ContactsView.cpp ChatView.cpp ChannelsView.cpp \
-	ChannelEditWindow.cpp MapView.cpp DeviceView.cpp RepeaterView.cpp \
-	SensorView.cpp PacketLogView.cpp SettingsView.cpp
+override CXXFLAGS += $(addprefix -I,$(INCLUDES))
 
-RDEFS := data/Meshy.rdef
-
-# ── Platform detection ──
-
-ifeq ($(UNAME),Haiku)
-
+ifneq ($(HAIKU_CROSS),)
+  # Haiku arm64, cross-compiled on Linux: . <work>/env.sh from
+  # tools/haiku-arm64/make-sysroot.sh, then make HAIKU_CROSS=1
   PLATFORM     := Haiku
-  MAKEFILE_ENGINE := /boot/system/data/build/scripts/makefile-engine
-  LIBS         := -L/boot/system/develop/lib -lbe -lnetwork -lsqlite3 -lcrypto -lroot
-  SRCS         := $(addprefix $(CORE_DIR)/,$(CORE_SRCS)) $(addprefix $(UI_DIR)/,$(UI_SRCS))
-  LOCAL_INCLUDE_PATHS := $(CORE_DIR) $(UI_DIR)
-  OPTIMIZE     := FULL
-  DEBUGGER     := FALSE
-  WARNINGS     := ALL
-  COMPILER_FLAGS := -std=c++17
-  CXXFLAGS_EXTRA := -std=c++17
+  # (and tools/haiku-arm64/build-deps.sh's static libraries, if the app needs any)
+  override CXXFLAGS += $(HAIKU_CROSS_CFLAGS) -I$(HAIKU_ARM64)/deps/include
+  override LDFLAGS  += $(HAIKU_CROSS_LDFLAGS) -L$(HAIKU_ARM64)/deps/lib
+  LIBS         := -lbe -ltracker -ltranslation -lnetwork $(APP_LIBS)
+  RESOURCES     = rc -o obj/$(NAME).rsrc $(RDEF) && xres -o $@ obj/$(NAME).rsrc
+else ifeq ($(UNAME),Haiku)
+  PLATFORM     := Haiku
+  LIBS         := -lbe -ltracker -ltranslation -lnetwork $(APP_LIBS)
   INSTALL_DIR  := $(shell finddir B_USER_NONPACKAGED_DIRECTORY)/apps
-  RESOURCES    = rc -o obj/Meshy.rsrc $(RDEFS) && xres -o $@ obj/Meshy.rsrc
-
-  ifneq ($(wildcard $(MAKEFILE_ENGINE)),)
-    DEVEL_DIRECTORY := /boot/system/develop
-    include $(MAKEFILE_ENGINE)
-  else
-    # Fallback for Haiku without makefile-engine
-    OBJS := $(patsubst %.cpp,obj/%.o,$(notdir $(CORE_SRCS) $(UI_SRCS)))
-    VPATH := $(CORE_DIR):$(UI_DIR)
-
-    all: $(NAME)
-
-    obj/%.o: %.cpp
-	@mkdir -p obj
-	$(CXX) $(CXXFLAGS) -I$(CORE_DIR) -I$(UI_DIR) -c $< -o $@
-
-    $(NAME): $(OBJS) $(RDEFS)
-	$(CXX) $(LDFLAGS) $(OBJS) -o $@ $(LIBS)
-	$(RESOURCES)
-
-    clean:
-	rm -rf obj $(NAME)
-  endif
-
+  RESOURCES     = rc -o obj/$(NAME).rsrc $(RDEF) && xres -o $@ obj/$(NAME).rsrc
 else
-  # VitruvianOS: a BeOS-like OS based on Linux.
   ifeq ($(shell pkg-config --exists vos 2>/dev/null && echo yes),yes)
-
+    # VitruvianOS 0.7 with vos-dev (pkg-config), or tools/vos-sdk's env.sh
     PLATFORM    := VitruvianOS
-    override CXXFLAGS += $(shell pkg-config --cflags vos) -fPIC
-    LIBS        := $(shell pkg-config --libs vos) -ltracker -ltranslation -lsqlite3 -lcrypto -lpthread
-    INSTALL_DIR := $(or $(shell finddir B_USER_NONPACKAGED_DIRECTORY 2>/dev/null),$(HOME)/config/non-packaged)/apps
-    RESOURCES    = rc -o $(CURDIR)/obj/Meshy.rsrc $(CURDIR)/$(RDEFS) \
-                   && xres -o $(CURDIR)/$@ $(CURDIR)/obj/Meshy.rsrc \
-                   && resattr -O -o $(CURDIR)/$@ $(CURDIR)/obj/Meshy.rsrc
-
-  else ifneq ($(wildcard $(VOS_HEADERS)/os/BeBuild.h),)
-    # VitruvianOS 0.6.x — headers ship in /system/develop/headers.
-    PLATFORM    := VitruvianOS
-    VOS_ARCH := $(if $(filter aarch64,$(shell uname -m)),arm64,$(shell uname -m))
-    VOS_DIRS    := . os os/app os/drivers os/kernel os/support os/storage \
-                   os/translation os/config os/add-ons/file_system \
-                   os/add-ons/graphics os/add-ons/registrar \
-                   os/add-ons/network_settings os/arch/$(VOS_ARCH) os/device \
-                   os/drivers/bus os/game os/interface os/locale \
-                   os/locale/tools os/mail os/net os/posix/compat/sys \
-                   os/add-ons/input_server os/add-ons/tracker os/opengl \
-                   os/media2 posix build build/config_headers config
-    override CXXFLAGS += $(addprefix -I$(VOS_HEADERS)/,$(VOS_DIRS)) \
-                   -include LinuxBuildCompatibility.h -fPIC
-    LIBS        := -lbe -lroot -ltracker -ltranslation -lsqlite3 -lcrypto -lpthread
-    INSTALL_DIR := $(or $(shell finddir B_USER_NONPACKAGED_DIRECTORY 2>/dev/null),$(HOME)/config/non-packaged)/apps
-    RESOURCES    = rc -o $(CURDIR)/obj/Meshy.rsrc $(CURDIR)/$(RDEFS) \
-                   && xres -o $(CURDIR)/$@ $(CURDIR)/obj/Meshy.rsrc \
-                   && resattr -O -o $(CURDIR)/$@ $(CURDIR)/obj/Meshy.rsrc
-
+    override CXXFLAGS += $(shell pkg-config --cflags vos) -fPIC -DAPP_VOS \
+                   -I$(shell pkg-config --variable=includedir vos)/os/be_apps/Tracker \
+                   $(addprefix -I,$(VOS_INCLUDES))
+    LIBS        := $(shell pkg-config --libs vos) -ltracker -ltranslation $(APP_LIBS)
   else ifneq ($(wildcard $(COSMOE_ROOT)/include/os/app/Application.h),)
-    # Plain Linux with Cosmoe.
+    # Plain Linux with Cosmoe (the BeAPI as a library on X11/Wayland)
     PLATFORM    := Cosmoe
-    COSMOE_DIRS := config os os/app os/game os/interface os/kernel os/locale \
+    # Haiku's compiler also searches os/add-ons/graphics (Accelerant.h)
+    COSMOE_DIRS := config os os/add-ons/graphics os/app os/game os/interface \
+                   os/kernel os/locale \
                    os/media os/net os/storage os/support os/translation \
                    os/be_apps/Tracker private/interface private/shared \
                    private/support posix
     override CXXFLAGS += -I$(COSMOE_ROOT)/include \
                    $(addprefix -I$(COSMOE_ROOT)/include/,$(COSMOE_DIRS)) \
-                   -DMESHY_COSMOE -fPIC
+                   -DAPP_COSMOE -fPIC
+    # libbe finds Cosmoe's add-ons and data next to itself, so the AppImage
+    # (bin/App + lib/) works wherever it is mounted.
     COSMOE_RPATH ?= $$ORIGIN/../lib
-    LIBS        := -L$(COSMOE_ROOT)/lib -lbe -ltracker -lsqlite3 -lcrypto -lpthread \
-                   -Wl,-rpath,'$(COSMOE_RPATH)'
+    # --export-dynamic, as Haiku links apps: archived objects (replicants)
+    # are instantiated by looking up Class::Instantiate() in the app.
+    LIBS        := -L$(COSMOE_ROOT)/lib -lbe -ltracker $(APP_LIBS) \
+                   -Wl,-rpath,'$(COSMOE_RPATH)' -Wl,--export-dynamic
     INSTALL_DIR := $(HOME)/.local/bin
-    EXTRA_OBJS  := obj/Meshy.rsrc.o
+    # Cosmoe reads resources from a .cosmoe_rsrc section linked into the app
+    EXTRA_OBJS  := obj/$(NAME).rsrc.o
     RESOURCES    = true
-
-    obj/Meshy.rsrc.o: $(RDEFS)
-	@mkdir -p obj
-	LD_LIBRARY_PATH=$(COSMOE_ROOT)/lib $(COSMOE_ROOT)/bin/rc \
-		-o obj/Meshy.rsrc $(RDEFS)
-	cd obj && ld -r -b binary Meshy.rsrc -o Meshy.rsrc.o
-	objcopy --rename-section .data=.cosmoe_rsrc \
-		--add-section .note.GNU-stack=/dev/null \
-		--set-section-flags .note.GNU-stack=noload,readonly obj/Meshy.rsrc.o
-
   else
     PLATFORM    := none
   endif
+  ifeq ($(PLATFORM),VitruvianOS)
+    INSTALL_DIR := $(or $(shell finddir B_USER_NONPACKAGED_DIRECTORY 2>/dev/null),$(HOME)/config/non-packaged)/apps
+    # V\OS keeps the signature both as resources and as attributes; the
+    # host-built xres/resattr need absolute paths.
+    RESOURCES    = rc -o $(CURDIR)/obj/$(NAME).rsrc $(CURDIR)/$(RDEF) \
+                   && xres -o $(CURDIR)/$@ $(CURDIR)/obj/$(NAME).rsrc \
+                   && resattr -O -o $(CURDIR)/$@ $(CURDIR)/obj/$(NAME).rsrc
+  endif
 endif
 
-# ── Common build rules (for non-Haiku platforms) ──
+OBJS := $(patsubst %.cpp,obj/%.o,$(SRCS))
 
-ifeq ($(PLATFORM),Haiku)
-  # Haiku: use makefile-engine or fallback (defined above)
-else ifeq ($(PLATFORM),none)
+all: check-platform $(NAME)
 
-  all:
-	@echo "Meshy needs Haiku, VitruvianOS, or Linux with Cosmoe."
-	@echo "On V\OS it uses 'pkg-config vos' (vos-dev) or headers in $(VOS_HEADERS)."
-	@echo "On Linux, Cosmoe installed under COSMOE_ROOT=$(COSMOE_ROOT)."
-	@echo "(Core tests run anywhere: make tests)"
+check-platform:
+ifeq ($(PLATFORM),none)
+	@echo "$(NAME) needs Haiku, VitruvianOS, or Linux with Cosmoe."
+	@echo "V\OS: pkg-config vos (vos-dev, or tools/vos-sdk's env.sh)."
+	@echo "Linux: Cosmoe installed under COSMOE_ROOT=$(COSMOE_ROOT)."
 	@false
+endif
 
-else
+obj/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-  OBJS := $(patsubst %.cpp,obj/%.o,$(notdir $(CORE_SRCS) $(UI_SRCS)))
-  # The Cosmoe resource rule above comes first; `make` must still build the app.
-  .DEFAULT_GOAL := all
-  vpath %.cpp $(CORE_DIR) $(UI_DIR)
-  override CXXFLAGS += -std=c++17 -I$(CORE_DIR) -I$(UI_DIR)
+# Header dependencies, so editing a header rebuilds what includes it
+-include $(OBJS:.o=.d)
 
-  all: check-platform $(NAME)
-
-  check-platform:
-	@true
-
-  obj/%.o: %.cpp $(wildcard $(CORE_DIR)/*.h $(UI_DIR)/*.h)
+obj/$(NAME).rsrc.o: $(RDEF) $(RSRC_DEPS)
 	@mkdir -p obj
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	LD_LIBRARY_PATH=$(COSMOE_ROOT)/lib $(COSMOE_ROOT)/bin/rc -o obj/$(NAME).rsrc $(RDEF)
+	cd obj && ld -r -b binary $(NAME).rsrc -o $(NAME).rsrc.o
+	objcopy --rename-section .data=.cosmoe_rsrc \
+		--add-section .note.GNU-stack=/dev/null \
+		--set-section-flags .note.GNU-stack=noload,readonly obj/$(NAME).rsrc.o
 
-  $(NAME): $(OBJS) $(EXTRA_OBJS) $(RDEFS)
+$(NAME): $(OBJS) $(EXTRA_OBJS) $(RDEF) $(RSRC_DEPS)
+	@mkdir -p obj
 	$(CXX) $(LDFLAGS) $(OBJS) $(EXTRA_OBJS) -o $@ $(LIBS)
 	$(RESOURCES)
 	@if command -v mimeset >/dev/null 2>&1; then mimeset -f $@; fi
 
-  deb: all
+deb: all
 	sh packaging/build-deb.sh
 
-  hpkg:
-	sh packaging/haiku/build-hpkg.sh
+hpkg:
+	sh packaging/build-hpkg.sh
 
-  install: all
+# Host-side tests: only portable code, no Haiku headers.
+TEST_LIBS := -lsqlite3 -lcrypto -lpthread
+test:
+	@mkdir -p build
+	@for t in crypto storage transport engine; do \
+		$(CXX) -std=c++17 -Wall -Wextra -Isrc/core tests/test_$$t.cpp $(CORE_SRCS) \
+			$(TEST_LIBS) -o build/test_$$t && ./build/test_$$t || exit 1; \
+	done
+
+tests: test
+
+# The release tests' fake radio (release/test-plan.md).
+fixture:
+	@mkdir -p build
+	$(CXX) -std=c++17 -Wall -Wextra -Isrc/core tests/fixture.cpp $(CORE_SRCS) $(TEST_LIBS) \
+		-o build/fixture
+
+install: all
 	mkdir -p "$(INSTALL_DIR)"
 	cp $(NAME) "$(INSTALL_DIR)/"
 	@if command -v mimeset >/dev/null 2>&1; then mimeset -f "$(INSTALL_DIR)/$(NAME)"; fi
 
-  clean:
+clean:
 	rm -rf obj $(NAME)
 
-  .PHONY: all check-platform deb hpkg install clean
-endif
-
-# ── Host-side core tests (no Haiku headers needed) ──
-TEST_LDLIBS := -lsqlite3 -lcrypto -lpthread
-TEST_CXXFLAGS := -std=c++17 -Wall -Wextra -I$(CORE_DIR)
-
-tests:
-	@mkdir -p build
-	$(CXX) $(TEST_CXXFLAGS) tests/test_crypto.cpp $(addprefix $(CORE_DIR)/,$(CORE_SRCS)) $(TEST_LDLIBS) \
-		-o build/test_crypto && ./build/test_crypto
-	$(CXX) $(TEST_CXXFLAGS) tests/test_storage.cpp $(addprefix $(CORE_DIR)/,$(CORE_SRCS)) $(TEST_LDLIBS) \
-		-o build/test_storage && ./build/test_storage /tmp/meshy_test.db
-	$(CXX) $(TEST_CXXFLAGS) tests/test_transport.cpp $(addprefix $(CORE_DIR)/,$(CORE_SRCS)) $(TEST_LDLIBS) \
-		-o build/test_transport && ./build/test_transport
-	$(CXX) $(TEST_CXXFLAGS) tests/test_engine.cpp $(addprefix $(CORE_DIR)/,$(CORE_SRCS)) $(TEST_LDLIBS) \
-		-o build/test_engine && ./build/test_engine
-
-.PHONY: tests
+.PHONY: all check-platform test tests fixture install clean deb hpkg

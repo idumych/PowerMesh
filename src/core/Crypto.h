@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The crypto subset MeshCore needs: SHA-256, HMAC-SHA-256 and AES-128-ECB.

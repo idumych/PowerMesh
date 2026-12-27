@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026, the Meshy for Haiku contributors
+# Copyright 2026, the PowerMesh contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Compares the schema this port creates with one created by upstream Meshy's

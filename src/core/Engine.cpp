@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Engine.h"
@@ -310,7 +310,7 @@ void Engine::_StartInitialSync()
     fSync.active = true;
     _EmitSyncProgress();
 
-    _Send(BuildAppStart());
+    _Send(BuildAppStart("PowerMesh"));
     _Send(BuildDeviceQuery());
     _Send(BuildGetDeviceTime());
     _Send(BuildGetBattAndStorage());

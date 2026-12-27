@@ -1,10 +1,11 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "Storage.h"
 
 #include <sqlite3.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 
@@ -145,12 +146,17 @@ std::string Storage::DefaultPath()
     // Haiku keeps per-user application data under the settings directory.
     BPath path;
     if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) == B_OK) {
-        path.Append("Meshy");
+        // The app was called Meshy before 0.2.0: keep its data (fails
+        // harmlessly when there is nothing to move or PowerMesh has data).
+        BPath old(path);
+        old.Append("Meshy");
+        path.Append("PowerMesh");
+        rename(old.Path(), path.Path());
         mkdir(path.Path(), 0755);
         path.Append("meshy.db");
         return std::string(path.Path());
     }
-    return std::string("/boot/home/config/settings/Meshy/meshy.db");
+    return std::string("/boot/home/config/settings/PowerMesh/meshy.db");
 #else
     const char* xdg = getenv("XDG_DATA_HOME");
     std::string base;
@@ -160,7 +166,7 @@ std::string Storage::DefaultPath()
         const char* home = getenv("HOME");
         base = std::string(home != NULL ? home : ".") + "/.local/share";
     }
-    base += "/meshy";
+    base += "/powermesh";  // not "meshy": that folder is upstream Meshy's
     mkdir(base.c_str(), 0755);
     return base + "/meshy.db";
 #endif

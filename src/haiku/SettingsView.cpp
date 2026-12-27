@@ -1,4 +1,4 @@
-// Copyright 2026, the Meshy for Haiku contributors
+// Copyright 2026, the PowerMesh contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "SettingsView.h"
@@ -175,7 +175,7 @@ void SettingsView::_ApplyRadio()
     int cr = atoi(fCrControl->Text());
 
     if (freq <= 0.0 || bw <= 0.0 || sf < 5 || sf > 12 || cr < 5 || cr > 8) {
-        BAlert* alert = new BAlert("Meshy",
+        BAlert* alert = new BAlert("PowerMesh",
             "Check the radio values: frequency and bandwidth must be positive, the spreading "
             "factor 5–12, and the coding rate 5–8.",
             "OK", NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
@@ -184,7 +184,7 @@ void SettingsView::_ApplyRadio()
         return;
     }
 
-    BAlert* confirm = new BAlert("Meshy",
+    BAlert* confirm = new BAlert("PowerMesh",
         "Changing the radio settings will drop any node that is not reconfigured to match. "
         "Continue?",
         "Cancel", "Apply", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
@@ -202,7 +202,7 @@ void SettingsView::_ApplyLocation()
     double lat = atof(fLatControl->Text());
     double lon = atof(fLonControl->Text());
     if (lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0) {
-        BAlert* alert = new BAlert("Meshy", "Latitude must be −90 to 90 and longitude −180 to 180.",
+        BAlert* alert = new BAlert("PowerMesh", "Latitude must be −90 to 90 and longitude −180 to 180.",
             "OK", NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
         alert->SetShortcut(0, B_ESCAPE);
         alert->Go();
