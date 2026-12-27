@@ -44,6 +44,7 @@ VOS_INCLUDES :=
 override CXXFLAGS += $(addprefix -I,$(INCLUDES))
 
 ifneq ($(HAIKU_CROSS),)
+  # (no mimeset here: the host's has no mime_db; build-hpkg-cross.sh runs it with one)
   # Haiku arm64, cross-compiled on Linux: . <work>/env.sh from
   # tools/haiku-arm64/make-sysroot.sh, then make HAIKU_CROSS=1
   PLATFORM     := Haiku
@@ -132,7 +133,7 @@ $(NAME): $(OBJS) $(EXTRA_OBJS) $(RDEF) $(RSRC_DEPS)
 	@mkdir -p obj
 	$(CXX) $(LDFLAGS) $(OBJS) $(EXTRA_OBJS) -o $@ $(LIBS)
 	$(RESOURCES)
-	@if command -v mimeset >/dev/null 2>&1; then mimeset -f $@; fi
+	@if [ -z "$(HAIKU_CROSS)" ] && command -v mimeset >/dev/null 2>&1; then mimeset -f $@; fi
 
 deb: all
 	sh packaging/build-deb.sh
