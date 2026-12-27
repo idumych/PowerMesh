@@ -106,7 +106,6 @@ public:
     std::vector<TransportDevice> EnumerateSerial();
     void Connect(TransportKind kind, const std::string& device_path);
     void Disconnect();
-    ConnectionState State() const;
     DeviceInfo GetDeviceInfo();  // thread-safe snapshot
 
     // ── Messaging ──

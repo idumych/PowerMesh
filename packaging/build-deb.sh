@@ -82,7 +82,7 @@ Version: ${VERSION}-${REVISION}
 Architecture: ${ARCH}
 Maintainer: ${MAINTAINER}
 Installed-Size: ${SIZE}
-Depends: ${VOS_DEPENDS}, libc6 (>= 2.38), libstdc++6 (>= 11), libgcc-s1 (>= 3.0), attr
+Depends: ${VOS_DEPENDS}, libc6 (>= 2.38), libstdc++6 (>= 11), libgcc-s1 (>= 3.0), libsqlite3-0, libssl3t64 | libssl3, attr
 Section: network
 Priority: optional
 Description: Native MeshCore mesh radio client for VitruvianOS

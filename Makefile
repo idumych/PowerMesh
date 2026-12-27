@@ -78,7 +78,7 @@ else
 
     PLATFORM    := VitruvianOS
     override CXXFLAGS += $(shell pkg-config --cflags vos) -fPIC
-    LIBS        := $(shell pkg-config --libs vos) -ltracker -ltranslation
+    LIBS        := $(shell pkg-config --libs vos) -ltracker -ltranslation -lsqlite3 -lcrypto -lpthread
     INSTALL_DIR := $(or $(shell finddir B_USER_NONPACKAGED_DIRECTORY 2>/dev/null),$(HOME)/config/non-packaged)/apps
     RESOURCES    = rc -o $(CURDIR)/obj/Meshy.rsrc $(CURDIR)/$(RDEFS) \
                    && xres -o $(CURDIR)/$@ $(CURDIR)/obj/Meshy.rsrc \
@@ -98,7 +98,7 @@ else
                    os/media2 posix build build/config_headers config
     override CXXFLAGS += $(addprefix -I$(VOS_HEADERS)/,$(VOS_DIRS)) \
                    -include LinuxBuildCompatibility.h -fPIC
-    LIBS        := -lbe -lroot -ltracker -ltranslation
+    LIBS        := -lbe -lroot -ltracker -ltranslation -lsqlite3 -lcrypto -lpthread
     INSTALL_DIR := $(or $(shell finddir B_USER_NONPACKAGED_DIRECTORY 2>/dev/null),$(HOME)/config/non-packaged)/apps
     RESOURCES    = rc -o $(CURDIR)/obj/Meshy.rsrc $(CURDIR)/$(RDEFS) \
                    && xres -o $(CURDIR)/$@ $(CURDIR)/obj/Meshy.rsrc \
@@ -115,7 +115,7 @@ else
                    $(addprefix -I$(COSMOE_ROOT)/include/,$(COSMOE_DIRS)) \
                    -DMESHY_COSMOE -fPIC
     COSMOE_RPATH ?= $$ORIGIN/../lib
-    LIBS        := -L$(COSMOE_ROOT)/lib -lbe -ltracker \
+    LIBS        := -L$(COSMOE_ROOT)/lib -lbe -ltracker -lsqlite3 -lcrypto -lpthread \
                    -Wl,-rpath,'$(COSMOE_RPATH)'
     INSTALL_DIR := $(HOME)/.local/bin
     EXTRA_OBJS  := obj/Meshy.rsrc.o
@@ -151,13 +151,17 @@ else ifeq ($(PLATFORM),none)
 else
 
   OBJS := $(patsubst %.cpp,obj/%.o,$(notdir $(CORE_SRCS) $(UI_SRCS)))
+  # The Cosmoe resource rule above comes first; `make` must still build the app.
+  .DEFAULT_GOAL := all
+  vpath %.cpp $(CORE_DIR) $(UI_DIR)
+  override CXXFLAGS += -std=c++17 -I$(CORE_DIR) -I$(UI_DIR)
 
   all: check-platform $(NAME)
 
   check-platform:
 	@true
 
-  obj/%.o: src/%.cpp src/*.h
+  obj/%.o: %.cpp $(wildcard $(CORE_DIR)/*.h $(UI_DIR)/*.h)
 	@mkdir -p obj
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 

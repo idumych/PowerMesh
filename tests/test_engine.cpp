@@ -279,17 +279,22 @@ private:
                 break;
             }
             case CMD_SEND_TXT_MSG: {
-                fSentCount++;
-                // Answer with MSG_SENT carrying an ack code derived from the
-                // frame, then (optionally) the matching ACK push.
-                ByteBuffer ack = FromHexOrEmpty("11223344");
+                int n = ++fSentCount;
+                // Answer with MSG_SENT carrying an ack code unique to this
+                // send, then (optionally) the matching ACK push.  Texts that
+                // contain "noack" are never confirmed.
+                ByteWriter aw;
+                aw.U32(0x11223300u + static_cast<uint32_t>(n));
+                ByteBuffer ack = aw.Take();
+                std::string text(cmd.begin() + (cmd.size() > 13 ? 13 : cmd.size()), cmd.end());
+                bool confirm = fAckOutgoing && text.find("noack") == std::string::npos;
                 ByteWriter w;
                 w.U8(RESP_CODE_SENT);
                 w.U8(0);
                 w.Bytes(ack);
                 w.U32(3000);
                 _Send(w.Take());
-                if (fAckOutgoing) {
+                if (confirm) {
                     ByteWriter a;
                     a.U8(PUSH_CODE_SEND_CONFIRMED);
                     a.Bytes(ack);
@@ -539,6 +544,24 @@ int main()
     Check("channel msgs after send", Num(static_cast<long long>(cms.size())), "2");
     CheckTrue("channel outgoing", cms[1].is_outgoing);
 
+    // ── Two sends in flight: each ack lands on its own message ──
+    size_t pair_before = rec.fMessages.size();
+    engine.SendMessage(alice, "first, acked");
+    engine.SendMessage(alice, "second, noack");
+    CheckTrue("pair stored", rec.WaitFor([&] { return rec.fMessages.size() >= pair_before + 2; }));
+    int64_t first_id = rec.fMessages[pair_before].second;
+    int64_t second_id = rec.fMessages[pair_before + 1].second;
+    CheckTrue("first delivered", rec.WaitFor([&] {
+        return rec.fStatuses.count(first_id) && rec.fStatuses[first_id] == MSG_DELIVERED;
+    }));
+    CheckTrue("second not delivered",
+        !(rec.fStatuses.count(second_id) && rec.fStatuses[second_id] == MSG_DELIVERED));
+    CheckTrue("second eventually failed", rec.WaitFor(
+        [&] {
+            return rec.fStatuses.count(second_id) && rec.fStatuses[second_id] == MSG_FAILED;
+        },
+        40000));
+
     // ── Unacked send must retry, then fail ──
     device.SetAckOutgoing(false);
     int sent_before = device.SentCount();
@@ -554,9 +577,19 @@ int main()
         40000));
     CheckTrue("retried before failing", device.SentCount() >= sent_before + 2);
 
-    // ── Disconnect ──
+    // ── Disconnect mid-send fails the message instead of leaving it pending ──
+    size_t cut_before = rec.fMessages.size();
+    engine.SendMessage(alice, "cut off");
+    CheckTrue("cut-off stored", rec.WaitFor([&] { return rec.fMessages.size() > cut_before; }));
+    int64_t cut_id = rec.fMessages.back().second;
+    CheckTrue("cut-off sent", rec.WaitFor([&] {
+        return rec.fStatuses.count(cut_id) && rec.fStatuses[cut_id] == MSG_SENT;
+    }));
     engine.Disconnect();
     CheckTrue("disconnected", rec.WaitFor([&] { return rec.fState == CONN_DISCONNECTED; }));
+    CheckTrue("cut-off failed", rec.WaitFor([&] {
+        return rec.fStatuses.count(cut_id) && rec.fStatuses[cut_id] == MSG_FAILED;
+    }));
 
     engine.SetListener(NULL);
     engine.Stop();

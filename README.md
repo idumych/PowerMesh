@@ -127,11 +127,6 @@ writes the requested hop count even when the path holds fewer hops; and
 base64 silently discards invalid characters on its lenient retry path. All
 four are matched.
 
-`tests/haikumock/` holds minimal stand-in Haiku headers used only to
-type-check the UI on a non-Haiku host. They mirror the API surface this
-project uses and are **not** an API reference; they catch our own mistakes
-(bad signatures, missing includes), not Haiku API drift.
-
 ## Credits
 
 Meshy was created by Jiří Eischmann and the Meshy contributors. This port

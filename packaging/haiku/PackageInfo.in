@@ -29,4 +29,6 @@ provides		{
 }
 requires		{
 	haiku >= r1~beta6
+	lib:libsqlite3
+	lib:libcrypto
 }

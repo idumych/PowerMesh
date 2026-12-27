@@ -147,6 +147,7 @@ public:
     virtual const char* Label() const { return "TCP"; }
 
     static const int kDefaultPort = 5000;
+    static const int kConnectTimeoutMs = 5000;
 
 protected:
     virtual bool WriteBytes(const uint8_t* data, size_t len);

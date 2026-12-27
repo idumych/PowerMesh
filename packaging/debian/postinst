@@ -5,9 +5,12 @@ case "$1" in
 	configure)
 		if [ -f /usr/share/meshy/apps_attrs.tar ]; then
 			mkdir -p /system/apps/.meshy_attrs_tmp
-			tar xf /usr/share/meshy/apps_attrs.tar -C /system/apps/.meshy_attrs_tmp
+			tar --xattrs --xattrs-include='user.*' -xf /usr/share/meshy/apps_attrs.tar \
+				-C /system/apps/.meshy_attrs_tmp
+			# The tarball holds an empty placeholder: copy its attributes, never its data.
 			if [ -f /system/apps/.meshy_attrs_tmp/system/apps/Meshy ]; then
-				mv /system/apps/.meshy_attrs_tmp/system/apps/Meshy /system/apps/Meshy
+				cp --attributes-only --preserve=xattr \
+					/system/apps/.meshy_attrs_tmp/system/apps/Meshy /system/apps/Meshy
 			fi
 			rm -rf /system/apps/.meshy_attrs_tmp
 		fi

@@ -359,7 +359,8 @@ int SerialTransport::ReadBytes(uint8_t* buf, size_t len)
         return 0;
     if (pr < 0)
         return errno == EINTR ? 0 : -1;
-    if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))
+    // Data can arrive together with a hang-up: read it first.
+    if (!(pfd.revents & POLLIN) && (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)))
         return -1;
 
     ssize_t n = read(fd, buf, len);
@@ -386,6 +387,37 @@ TcpTransport::TcpTransport() : fSocket(-1) {}
 TcpTransport::~TcpTransport()
 {
     Disconnect();
+}
+
+// A blocking connect() to an address that never answers stalls the engine
+// thread for minutes; give up after kConnectTimeoutMs instead.
+static bool _ConnectWithTimeout(int sock, const struct sockaddr* addr, socklen_t len)
+{
+    int flags = fcntl(sock, F_GETFL, 0);
+    if (flags < 0 || fcntl(sock, F_SETFL, flags | O_NONBLOCK) != 0)
+        return connect(sock, addr, len) == 0;
+    if (connect(sock, addr, len) != 0) {
+        if (errno != EINPROGRESS)
+            return false;
+        struct pollfd pfd;
+        pfd.fd = sock;
+        pfd.events = POLLOUT;
+        int pr = poll(&pfd, 1, TcpTransport::kConnectTimeoutMs);
+        if (pr <= 0) {
+            if (pr == 0)
+                errno = ETIMEDOUT;
+            return false;
+        }
+        int err = 0;
+        socklen_t elen = sizeof(err);
+        if (getsockopt(sock, SOL_SOCKET, SO_ERROR, &err, &elen) != 0 || err != 0) {
+            if (err != 0)
+                errno = err;
+            return false;
+        }
+    }
+    fcntl(sock, F_SETFL, flags);  // back to blocking for send()
+    return true;
 }
 
 bool TcpTransport::Connect(const std::string& device_path)
@@ -425,7 +457,7 @@ bool TcpTransport::Connect(const std::string& device_path)
         sock = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
         if (sock < 0)
             continue;
-        if (connect(sock, ai->ai_addr, ai->ai_addrlen) == 0)
+        if (_ConnectWithTimeout(sock, ai->ai_addr, ai->ai_addrlen))
             break;
         close(sock);
         sock = -1;
@@ -491,7 +523,8 @@ int TcpTransport::ReadBytes(uint8_t* buf, size_t len)
         return 0;
     if (pr < 0)
         return errno == EINTR ? 0 : -1;
-    if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))
+    // Data can arrive together with a hang-up: read it first.
+    if (!(pfd.revents & POLLIN) && (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)))
         return -1;
 
     ssize_t n = recv(sock, buf, len, 0);

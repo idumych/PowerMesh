@@ -201,10 +201,13 @@ void Engine::OnTransportState(ConnectionState state)
         if (state == CONN_CONNECTED) {
             _StartInitialSync();
         } else if (state == CONN_DISCONNECTED) {
-            // Abandon anything in flight; it will be retried on reconnect.
+            // Nothing in flight can be acked over a dead link: fail it.
             for (std::map<int64_t, PendingSend>::iterator it = fPending.begin();
                  it != fPending.end(); ++it) {
                 _Cancel(it->second.timeout_handle);
+                fStore.UpdateMessageStatus(it->first, MSG_FAILED);
+                if (l != NULL)
+                    l->OnMessageStatus(it->first, MSG_FAILED);
             }
             fPending.clear();
             fAckIndex.clear();
@@ -260,11 +263,6 @@ std::string Engine::_ResolvePrefix(const std::string& prefix_hex)
     if (fStore.GetContactByPrefix(prefix_hex, &c))
         return c.PublicKeyHex();
     return std::string();
-}
-
-ConnectionState Engine::State() const
-{
-    return fActive != NULL ? fActive->State() : CONN_DISCONNECTED;
 }
 
 DeviceInfo Engine::GetDeviceInfo()
@@ -727,12 +725,14 @@ void Engine::_HandleSent(const ByteBuffer& d)
     SentResponse s = ParseSentResponse(d);
     if (!s.valid)
         return;
-    // Attach the expected ack to the most recently sent message.
+    // The device answers sends in order, so this reply belongs to the oldest
+    // send still waiting for one.
     int64_t newest = 0;
-    double newest_at = -1.0;
+    double newest_at = 0.0;
     for (std::map<int64_t, PendingSend>::iterator it = fPending.begin(); it != fPending.end();
          ++it) {
-        if (!it->second.has_ack && it->second.sent_at > newest_at) {
+        if (!it->second.has_ack && it->second.sent_at > 0.0
+            && (newest == 0 || it->second.sent_at < newest_at)) {
             newest_at = it->second.sent_at;
             newest = it->first;
         }

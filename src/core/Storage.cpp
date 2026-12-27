@@ -181,9 +181,14 @@ bool Storage::Open(const std::string& path)
     sqlite3_busy_timeout(fDb, 5000);
     _Exec("PRAGMA journal_mode=WAL");
     _Exec("PRAGMA foreign_keys=ON");
-    if (!_CreateTables())
+    if (!_CreateTables() || !_Migrate())
         return false;
-    return _Migrate();
+    // Retry state lives in the engine's memory, so a send cut off by a quit
+    // can never finish: show it as failed instead of "Sending…" forever.
+    Stmt s(fDb, "UPDATE messages SET status = ?, sync_seq = ? WHERE status IN (?, ?)");
+    s.BindInt(1, MSG_FAILED).BindInt(2, _NextSyncSeq()).BindInt(3, MSG_PENDING).BindInt(4, MSG_SENT);
+    s.Exec();
+    return true;
 }
 
 void Storage::Close()
