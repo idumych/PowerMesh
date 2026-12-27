@@ -59,15 +59,15 @@ Licensed under the GNU GPL v3 or later, the same as Meshy.
 
 ## Screenshots
 
-Taken on Renku OS in a VM, on VitruvianOS 0.7 and on Linux, connected to a
-test radio.
+Taken on Renku OS and VitruvianOS 0.7 in VMs and on Linux under Wayland,
+connected to a test radio (`tests/fixture.cpp`).
 
 | | |
 |---|---|
-| ![Contacts on Renku OS](docs/screenshots/renku-contacts.png) | ![A chat on VitruvianOS](docs/screenshots/vos-chat.png) |
-| **Contacts** on Renku OS: synced from the radio | **A chat** on VitruvianOS: a message sent to alice |
-| ![PowerMesh on Linux](docs/screenshots/linux-connection.png) | |
-| **Connecting** on Linux (Wayland, through Hokku) | |
+| ![Contacts on Renku OS](docs/screenshots/renku-contacts.png) | ![A chat on Renku OS](docs/screenshots/renku-chat.png) |
+| **Contacts** on Renku OS: synced from the radio | **A chat** on Renku OS: a message to alice, delivered |
+| ![A chat on VitruvianOS](docs/screenshots/vos-chat.png) | ![Connecting on Linux](docs/screenshots/linux-connection.png) |
+| **A chat** on VitruvianOS | **Connecting** on Linux (Wayland, through Hokku) |
 
 ## Status
 
