@@ -1,5 +1,7 @@
 # PowerMesh
 
+![PowerMesh: a native MeshCore client on Renku OS, VitruvianOS and Linux](docs/hero.png)
+
 **A native client for [MeshCore](https://meshcore.io/) mesh radios**, on
 [Renku OS](https://github.com/RenkuOS/Source) (a fork of Haiku), on
 [VitruvianOS](https://v-os.dev) (V\OS), a BeOS-like OS based on Linux, and on Linux

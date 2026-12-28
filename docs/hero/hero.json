@@ -1,0 +1,14 @@
+{
+  "name": "PowerMesh",
+  "style": "beos",
+  "title": ["MeshCore radios,", "the BeOS way."],
+  "subtitle": ["A native client for MeshCore mesh radios:", "contacts, chats, channels, map, repeaters."],
+  "chips": [["Renku OS", "x86_64 · arm64"], ["VitruvianOS", "amd64 · arm64"], ["Linux", "AppImage"], ["USB", "or TCP"]],
+  "footer": "C++ on the BeAPI  ·  SQLite  ·  GPL-3.0+",
+  "cards": [
+    {"path": "../screenshots/linux-connection.png", "caption": "Connect · Linux", "crop": [0, 0, 760, 520]},
+    {"path": "../screenshots/renku-contacts.png", "caption": "Contacts · Renku OS", "crop": [4, 26, 620, 320]},
+    {"path": "../screenshots/vos-chat.png", "caption": "Chat · VitruvianOS", "crop": [4, 26, 620, 320]},
+    {"path": "../screenshots/renku-chat.png", "caption": "Chat · Renku OS", "crop": [4, 26, 620, 320]}
+  ]
+}
