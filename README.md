@@ -19,6 +19,8 @@ GLib.
 > VitruvianOS: `sudo apt install ./powermesh_0.2.0-1_amd64.deb` (or `_arm64.deb`) ·
 > Linux: `chmod +x PowerMesh-0.2.0-x86_64.AppImage && ./PowerMesh-0.2.0-x86_64.AppImage`
 > (or `-aarch64`). [Status](#status) says what has been tested.
+>
+> On Renku OS, PowerMesh is also in [Spritz Depot](https://spritzdepot.desktoponfire.com/app/io.github.idumych.powermesh), which installs it and follows new releases.
 
 ## Where it comes from
 
